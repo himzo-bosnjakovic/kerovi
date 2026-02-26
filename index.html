@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Kerovi - Mafia Igra</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔪</text></svg>">
+</head>
+<body>
+
+  <!-- ==================== LOBBY ==================== -->
+  <div id="lobby" class="screen active">
+    <div class="game-header">
+      <h1>Kerovi</h1>
+      <div class="subtitle">Mafia / Town of Salem</div>
+    </div>
+
+    <div class="lobby-section">
+      <h2>Igrači</h2>
+      <div class="input-group">
+        <input type="text" id="player-name-input" placeholder="Ime igrača..." maxlength="20" autocomplete="off">
+        <button class="btn btn-primary" onclick="addPlayer()">Dodaj</button>
+      </div>
+      <div id="player-list" class="player-list"></div>
+      <div id="player-count" class="player-count"></div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="lobby-section">
+      <h2>Odaberi Uloge</h2>
+      <div class="role-presets">
+        <button class="preset-btn" onclick="applyPreset('quick')">Brza Igra</button>
+        <button class="preset-btn" onclick="applyPreset('classic')">Klasična</button>
+        <button class="preset-btn" onclick="applyPreset('mafia_vs_town')">Mafija vs Grad</button>
+        <button class="preset-btn" onclick="applyPreset('coven')">Koven</button>
+        <button class="preset-btn" onclick="applyPreset('chaos')">Haos</button>
+        <button class="preset-btn" onclick="clearRoles()">Očisti sve</button>
+      </div>
+      <div id="role-selection"></div>
+    </div>
+
+    <div class="role-selection-footer">
+      <div id="role-count-display" class="role-count-display"></div>
+      <button id="start-game-btn" class="btn btn-primary btn-lg btn-full" onclick="startGame()" disabled>
+        Započni Igru
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== PASS DEVICE / ROLE REVEAL ==================== -->
+  <div id="pass-device" class="screen">
+    <div class="game-header">
+      <h1>Kerovi</h1>
+      <div class="phase-indicator">Otkrivanje Uloga</div>
+    </div>
+
+    <div id="pass-prompt" class="pass-device-screen">
+      <h2>Proslijedi uređaj igraču:</h2>
+      <div id="pass-player-name" class="player-name"></div>
+      <div class="instruction">Ostali ne gledajte!</div>
+      <button id="reveal-btn" class="btn btn-primary btn-lg" onclick="revealRole()">
+        Otkrij Ulogu
+      </button>
+    </div>
+
+    <div id="role-card-container" style="display:none; flex-direction:column; align-items:center; justify-content:center; flex:1; gap:1rem;">
+    </div>
+  </div>
+
+  <!-- ==================== NIGHT PHASE ==================== -->
+  <div id="night-phase" class="screen night-screen">
+    <div class="game-header">
+      <h1>Kerovi</h1>
+      <div class="phase-indicator">
+        <span class="night-icon">🌙</span>
+        <span id="night-day-number">Noć 1</span>
+      </div>
+    </div>
+
+    <div id="night-pass-prompt" class="pass-device-screen">
+      <h2>Proslijedi uređaj igraču:</h2>
+      <div id="night-player-name" class="player-name"></div>
+      <div class="instruction">Vrijeme je za noćnu akciju!</div>
+      <button class="btn btn-primary btn-lg" onclick="revealNightAction()">
+        Otkrij Akciju
+      </button>
+    </div>
+
+    <div id="night-action-area" class="night-action" style="display:none;">
+    </div>
+  </div>
+
+  <!-- ==================== MORNING REPORT ==================== -->
+  <div id="morning-report" class="screen">
+    <div class="game-header">
+      <h1>Kerovi</h1>
+      <div class="phase-indicator">
+        <span class="day-icon">☀️</span>
+        <span id="morning-day-number">Dan 1</span>
+      </div>
+    </div>
+
+    <div class="morning-report">
+      <h2>Jutarnji Izvještaj</h2>
+      <div id="death-list"></div>
+      <button class="btn btn-primary btn-lg mt-3" onclick="goToDiscussion()">
+        Nastavi na Diskusiju
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== DISCUSSION ==================== -->
+  <div id="discussion" class="screen discussion-screen">
+    <div class="game-header">
+      <h1>Kerovi</h1>
+      <div class="phase-indicator">
+        <span class="day-icon">💬</span>
+        <span id="discussion-day-number">Dan 1 - Diskusija</span>
+      </div>
+    </div>
+
+    <div class="flex-col flex-grow" style="align-items:center; gap:1rem; padding-top:1rem;">
+      <div id="timer-display" class="timer-display">3:00</div>
+
+      <div>
+        <h3 class="mb-1" style="text-align:center;">Živi igrači:</h3>
+        <div id="alive-players-discussion" class="alive-players-list"></div>
+      </div>
+
+      <div style="display:flex; gap:0.5rem; flex-wrap:wrap; justify-content:center; margin-top:auto; padding-bottom:1rem;">
+        <button class="btn btn-primary btn-lg" onclick="skipToVoting()">
+          Započni Glasanje
+        </button>
+        <button class="btn btn-ghost" onclick="startNight()">
+          Preskoči u Noć
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== VOTING ==================== -->
+  <div id="voting" class="screen voting-screen">
+    <div class="game-header">
+      <h1>Kerovi</h1>
+      <div class="phase-indicator">
+        <span class="day-icon">🗳️</span>
+        <span id="voting-day-number">Dan 1 - Glasanje</span>
+      </div>
+    </div>
+
+    <div id="voting-pass-prompt" class="pass-device-screen">
+      <h2>Proslijedi uređaj igraču:</h2>
+      <div id="voting-player-name" class="player-name"></div>
+      <div class="instruction">Glasaj koga želiš optužiti!</div>
+      <button class="btn btn-primary btn-lg" onclick="revealVoting()">
+        Glasaj
+      </button>
+    </div>
+
+    <div id="vote-area" style="display:none;">
+    </div>
+  </div>
+
+  <!-- ==================== VOTING RESULT ==================== -->
+  <div id="voting-result" class="screen">
+    <div class="game-header">
+      <h1>Kerovi</h1>
+    </div>
+    <div class="pass-device-screen">
+      <h2 id="voting-result-text"></h2>
+    </div>
+  </div>
+
+  <!-- ==================== TRIAL ==================== -->
+  <div id="trial" class="screen trial-screen">
+    <div class="game-header">
+      <h1>Kerovi</h1>
+      <div class="phase-indicator">
+        <span>⚖️</span>
+        <span id="trial-day-number">Dan 1 - Suđenje</span>
+      </div>
+    </div>
+
+    <div class="flex-col flex-grow" style="align-items:center; justify-content:center; gap:1.5rem;">
+      <h2>Na optužničkoj klupi:</h2>
+      <div class="accused-display">
+        <div id="accused-name" class="accused-name"></div>
+      </div>
+      <p style="color: var(--text-secondary);">Optuženi ima priliku da se brani. Diskutujte!</p>
+      <button class="btn btn-primary btn-lg" onclick="startJudgment()">
+        Započni Presudu
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== JUDGMENT ==================== -->
+  <div id="judgment" class="screen">
+    <div class="game-header">
+      <h1>Kerovi</h1>
+      <div class="phase-indicator">
+        <span>⚖️</span>
+        <span>Presuda - <span id="judgment-accused-name"></span></span>
+      </div>
+    </div>
+
+    <div id="judgment-pass-prompt" class="pass-device-screen">
+      <h2>Proslijedi uređaj igraču:</h2>
+      <div id="judgment-player-name" class="player-name"></div>
+      <div class="instruction">Glasaj za presudu!</div>
+      <button class="btn btn-primary btn-lg" onclick="revealJudgment()">
+        Glasaj
+      </button>
+    </div>
+
+    <div id="judgment-vote-area" style="display:none; flex-direction:column; align-items:center; justify-content:center; flex:1; gap:1.5rem;">
+      <h2>Kakva je tvoja presuda?</h2>
+      <div class="judgment-buttons">
+        <button class="judgment-btn guilty" onclick="submitJudgment('guilty')">Kriv</button>
+        <button class="judgment-btn innocent" onclick="submitJudgment('innocent')">Nevin</button>
+        <button class="judgment-btn abstain" onclick="submitJudgment('abstain')">Suzdržan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== VERDICT ==================== -->
+  <div id="verdict" class="screen">
+    <div class="game-header">
+      <h1>Kerovi</h1>
+      <div class="phase-indicator">
+        <span>⚖️</span>
+        <span>Presuda</span>
+      </div>
+    </div>
+
+    <div class="flex-col flex-grow" style="align-items:center; justify-content:center; gap:1.5rem;">
+      <h2>Presuda za: <span id="verdict-accused-name"></span></h2>
+      <div class="verdict-display">
+        <span class="guilty-count">Kriv: <span id="verdict-guilty">0</span></span> &nbsp;|&nbsp;
+        <span class="innocent-count">Nevin: <span id="verdict-innocent">0</span></span> &nbsp;|&nbsp;
+        <span class="abstain-count">Suzdržan: <span id="verdict-abstain">0</span></span>
+      </div>
+      <div id="verdict-result"></div>
+      <button id="verdict-continue-btn" class="btn btn-primary btn-lg">Nastavi</button>
+    </div>
+  </div>
+
+  <!-- ==================== GAME OVER ==================== -->
+  <div id="game-over" class="screen game-over-screen">
+    <div class="game-header">
+      <h1>Igra Završena!</h1>
+    </div>
+
+    <div id="winner-banner" class="winner-banner">
+      <span id="winner-text"></span>
+    </div>
+
+    <h3>Sve Uloge:</h3>
+    <div id="all-roles-reveal" class="all-roles-reveal"></div>
+
+    <button class="btn btn-primary btn-lg mt-3" onclick="newGame()">
+      Nova Igra
+    </button>
+  </div>
+
+  <script src="roles.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
